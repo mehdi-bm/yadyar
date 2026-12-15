@@ -11,14 +11,14 @@ const Map<ReminderRepeatType, String> reminderRepeatTypeLabels = {
   ReminderRepeatType.monthly: 'ماهانه',
 };
 
-/// بخش یادآور در فرم افزودن/ویرایش یادداشت: کلید فعال‌سازی + انتخاب زمان و نوع تکرار.
+/// انتخاب زمان و نوع تکرار با کلید فعال‌سازی اختیاری برای فرم یادداشت.
 class ReminderFormSection extends StatelessWidget {
   const ReminderFormSection({
     super.key,
     required this.enabled,
     required this.dateTime,
     required this.repeatType,
-    required this.onEnabledChanged,
+    this.onEnabledChanged,
     required this.onDateTimeChanged,
     required this.onRepeatTypeChanged,
   });
@@ -26,7 +26,7 @@ class ReminderFormSection extends StatelessWidget {
   final bool enabled;
   final DateTime dateTime;
   final ReminderRepeatType repeatType;
-  final ValueChanged<bool> onEnabledChanged;
+  final ValueChanged<bool>? onEnabledChanged;
   final ValueChanged<DateTime> onDateTimeChanged;
   final ValueChanged<ReminderRepeatType> onRepeatTypeChanged;
 
@@ -69,12 +69,13 @@ class ReminderFormSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('افزودن یادآور'),
-              value: enabled,
-              onChanged: onEnabledChanged,
-            ),
+            if (onEnabledChanged != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('افزودن یادآور'),
+                value: enabled,
+                onChanged: onEnabledChanged,
+              ),
             if (enabled) ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,

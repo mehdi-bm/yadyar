@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../other_apps/other_apps_screen.dart';
 import 'advertising_request_screen.dart';
 import 'error_report_screen.dart';
 
@@ -41,6 +42,19 @@ class SupportScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (_) => const AdvertisingRequestScreen(),
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                key: const ValueKey('support_other_apps_entry'),
+                leading: const Icon(Icons.apps_rounded),
+                title: const Text('سایر اپلیکیشن‌های کاربردی'),
+                subtitle: const Text('محصولات دیگر پارسیک در کافه‌بازار'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const OtherAppsScreen()),
                 ),
               ),
             ),

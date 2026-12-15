@@ -36,7 +36,7 @@ class SplashScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'همه‌چیز، مرتب و در دسترس',
+                'لیست خرید، قبض‌ها و یادداشت‌ها در یک جا',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ],

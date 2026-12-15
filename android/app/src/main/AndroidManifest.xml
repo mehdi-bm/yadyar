@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
     <application
-        android:label="یادیار پارسیک"
+        android:label="لیست خرید یادیار"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

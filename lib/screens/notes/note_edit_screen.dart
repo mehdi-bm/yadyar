@@ -13,13 +13,10 @@ import 'widgets/reminder_form_section.dart';
 enum _EditorAction { share, copy, archive, delete }
 
 class NoteEditScreen extends StatefulWidget {
-  const NoteEditScreen({super.key, this.note, this.startWithReminder = false});
+  const NoteEditScreen({super.key, this.note});
 
   /// اگر null باشد، فرم در حالت «افزودن یادداشت جدید» است.
   final Note? note;
-
-  /// برای یادداشت جدید: بخش یادآور از ابتدا روشن باشد (میان‌بر «یادآور جدید»).
-  final bool startWithReminder;
 
   @override
   State<NoteEditScreen> createState() => _NoteEditScreenState();
@@ -49,7 +46,6 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     _tagController = TextEditingController(text: note?.tag ?? '');
     _isPinned = note?.isPinned ?? false;
     _colorValue = note?.colorValue;
-    _reminderEnabled = note == null && widget.startWithReminder;
 
     if (note?.id != null) {
       context.read<NotesProvider>().getReminderForNote(note!.id!).then((

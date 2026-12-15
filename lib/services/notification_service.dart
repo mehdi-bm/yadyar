@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,27 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../models/reminder.dart';
 import '../models/subscription.dart';
+import '../repositories/reminder_repository.dart';
+import '../repositories/subscription_repository.dart';
+
+enum ReminderSound {
+  chime('زنگ واضح', 'yadyar_reminders_chime', 'reminder_chime'),
+  pulse('هشدار سه‌ضرب', 'yadyar_reminders_pulse', 'reminder_pulse'),
+  system('صدای پیش‌فرض گوشی', 'yadyar_reminders');
+
+  const ReminderSound(this.label, this.channelId, [this._resource]);
+
+  final String label;
+  final String channelId;
+  final String? _resource;
+
+  AndroidNotificationSound? get _androidSound {
+    final resource = _resource;
+    return resource == null
+        ? null
+        : RawResourceAndroidNotificationSound(resource);
+  }
+}
 
 class NotificationService {
   NotificationService._();
@@ -14,15 +36,23 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const _permissionRequestedKey = 'notification_permission_requested';
+  static const _reminderSoundKey = 'reminder_sound';
+  static const _scheduledSoundKey = 'scheduled_reminder_sound';
   static const _subscriptionIdOffset = 1000000000;
-  static const _channelId = 'yadyar_reminders';
-  static const _channelName = 'یادآورهای یادیار';
+  static const _previewId = -1;
   static const _channelDescription = 'یادآوری یادداشت‌ها، اشتراک‌ها و قبض‌ها';
+  static const _settingsChannel = MethodChannel('yadyar/notification_settings');
 
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  ReminderSound _reminderSound = ReminderSound.chime;
+
+  ReminderSound get reminderSound => _reminderSound;
+
+  static bool get supportsReminderSound =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   Future<void> initialize() async {
     if (_isInitialized || kIsWeb) return;
@@ -51,6 +81,99 @@ class NotificationService {
     );
     await _notifications.initialize(settings: settings);
     _isInitialized = true;
+
+    if (supportsReminderSound) {
+      final preferences = await SharedPreferences.getInstance();
+      final savedName = preferences.getString(_reminderSoundKey);
+      _reminderSound = ReminderSound.values.firstWhere(
+        (sound) => sound.name == savedName,
+        orElse: () => ReminderSound.chime,
+      );
+      try {
+        await _applySoundToPendingNotifications(preferences);
+      } on Object catch (error) {
+        // Keep the new sound for future reminders and retry pending ones on launch.
+        debugPrint('Could not update pending reminder sounds: $error');
+      }
+    }
+  }
+
+  Future<void> setReminderSound(ReminderSound sound) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (sound != _reminderSound) {
+      if (!await preferences.remove(_scheduledSoundKey) ||
+          !await preferences.setString(_reminderSoundKey, sound.name)) {
+        throw StateError('Could not save reminder sound');
+      }
+      _reminderSound = sound;
+    }
+    await _applySoundToPendingNotifications(preferences);
+  }
+
+  Future<void> _applySoundToPendingNotifications(
+    SharedPreferences preferences,
+  ) async {
+    final sound = _reminderSound;
+    if (preferences.getString(_scheduledSoundKey) == sound.name) return;
+
+    final pending = await _notifications.pendingNotificationRequests();
+    final reminders = ReminderRepository();
+    final subscriptions = SubscriptionRepository();
+    for (final request in pending) {
+      // Scheduling with the same ID replaces its alarm without first canceling it.
+      if (request.payload == 'reminder:${request.id}') {
+        final reminder = await reminders.getById(request.id);
+        if (reminder != null) await _scheduleReminder(reminder, request.id);
+      } else if (request.id >= _subscriptionIdOffset) {
+        final id = request.id - _subscriptionIdOffset;
+        if (request.payload != 'subscription:$id') continue;
+        final subscription = await subscriptions.getById(id);
+        if (subscription != null) {
+          await _scheduleSubscription(subscription, request.id);
+        }
+      }
+    }
+    if (!await preferences.setString(_scheduledSoundKey, sound.name)) {
+      throw StateError('Could not save scheduled reminder sound');
+    }
+  }
+
+  Future<bool> previewReminderSound(ReminderSound sound) async {
+    final android = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (await android?.areNotificationsEnabled() == false &&
+        await android?.requestNotificationsPermission() != true) {
+      return false;
+    }
+    await _notifications.cancel(id: _previewId);
+    await _notifications.show(
+      id: _previewId,
+      title: 'آزمایش صدای یادآوری',
+      body: sound.label,
+      notificationDetails: _notificationDetails(sound, timeoutAfter: 8000),
+    );
+    return true;
+  }
+
+  Future<void> openReminderSoundSettings(ReminderSound sound) async {
+    final details = _notificationDetails(sound).android!;
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          AndroidNotificationChannel(
+            details.channelId,
+            details.channelName,
+            description: details.channelDescription,
+            importance: details.importance,
+            playSound: details.playSound,
+            sound: details.sound,
+          ),
+        );
+    await _settingsChannel.invokeMethod<void>('open', details.channelId);
   }
 
   Future<void> requestPermissionOnFirstLaunch() async {
@@ -83,6 +206,10 @@ class NotificationService {
     if (!_isInitialized || id == null) return;
 
     await cancelReminder(id);
+    await _scheduleReminder(reminder, id);
+  }
+
+  Future<void> _scheduleReminder(Reminder reminder, int id) async {
     if (!reminder.isActive) return;
 
     final matchComponents = switch (reminder.repeatType) {
@@ -99,7 +226,7 @@ class NotificationService {
       title: 'یادآور',
       body: reminder.title,
       scheduledDate: scheduledDate,
-      notificationDetails: _notificationDetails,
+      notificationDetails: _notificationDetails(_reminderSound),
       androidScheduleMode: await _androidScheduleMode(),
       matchDateTimeComponents: matchComponents,
       payload: 'reminder:$id',
@@ -111,6 +238,13 @@ class NotificationService {
     if (!_isInitialized || id == null) return;
 
     await cancelReminder(id, isSubscription: true);
+    await _scheduleSubscription(subscription, _subscriptionNotificationId(id));
+  }
+
+  Future<void> _scheduleSubscription(
+    Subscription subscription,
+    int notificationId,
+  ) async {
     if (subscription.isPaid) return;
 
     final date = subscription.dueDate.subtract(
@@ -120,15 +254,15 @@ class NotificationService {
     if (!scheduledDate.isAfter(tz.TZDateTime.now(tz.local))) return;
 
     await _notifications.zonedSchedule(
-      id: _subscriptionNotificationId(id),
+      id: notificationId,
       title: 'یادآور سررسید',
       body:
           'سررسید ${subscription.title} تا '
           '${subscription.reminderDaysBefore} روز دیگر',
       scheduledDate: scheduledDate,
-      notificationDetails: _notificationDetails,
+      notificationDetails: _notificationDetails(_reminderSound),
       androidScheduleMode: await _androidScheduleMode(),
-      payload: 'subscription:$id',
+      payload: 'subscription:${subscription.id}',
     );
   }
 
@@ -215,14 +349,20 @@ class NotificationService {
 
   int _subscriptionNotificationId(int id) => _subscriptionIdOffset + id;
 
-  static const NotificationDetails _notificationDetails = NotificationDetails(
+  static NotificationDetails _notificationDetails(
+    ReminderSound sound, {
+    int? timeoutAfter,
+  }) => NotificationDetails(
     android: AndroidNotificationDetails(
-      _channelId,
-      _channelName,
+      sound.channelId,
+      'یادآورهای یادیار · ${sound.label}',
       channelDescription: _channelDescription,
       importance: Importance.high,
       priority: Priority.high,
+      playSound: true,
+      sound: sound._androidSound,
+      timeoutAfter: timeoutAfter,
     ),
-    iOS: DarwinNotificationDetails(),
+    iOS: const DarwinNotificationDetails(),
   );
 }

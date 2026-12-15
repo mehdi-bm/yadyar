@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/app_constants.dart';
 import '../../providers/bills_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/currency_formatter.dart';
@@ -64,7 +63,7 @@ class _BillsListScreenState extends State<BillsListScreen> {
                 ),
                 onChanged: provider.setSearchQuery,
               )
-            : const Text(AppConstants.appName),
+            : const Text('قبض‌ها'),
         actions: [
           if (all.isNotEmpty)
             IconButton(

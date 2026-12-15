@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/app_constants.dart';
 import '../../models/note.dart';
 import '../../providers/notes_provider.dart';
 import '../../theme/app_theme.dart';
@@ -127,7 +126,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        title: const Text('یادداشت‌ها'),
         actions: [
           IconButton(
             icon: Icon(

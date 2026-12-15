@@ -14,6 +14,7 @@ import '../repositories/note_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../repositories/shopping_list_repository.dart';
 import '../repositories/subscription_repository.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/date_formatter.dart';
@@ -25,6 +26,10 @@ import 'bills/widgets/subscription_actions.dart';
 import 'bills/widgets/subscription_card.dart' show billCategoryIcon;
 import 'notes/note_edit_screen.dart';
 import 'notes/widgets/note_card.dart' show noteTintColor;
+import 'other_apps/other_apps_screen.dart';
+import 'reminders/reminder_edit_screen.dart';
+import 'reminders/reminders_screen.dart';
+import 'settings/reminder_sound_screen.dart';
 import 'shopping/shopping_list_detail_screen.dart';
 import 'shopping/widgets/shopping_list_actions.dart';
 import 'support/support_screen.dart';
@@ -211,8 +216,15 @@ class DashboardScreenState extends State<DashboardScreen> {
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute(builder: (_) => screen));
-    await refresh();
+    if (mounted) await refresh();
   }
+
+  Future<void> _openReminders() => _push(
+    RemindersScreen(
+      repository: _reminderRepository,
+      noteRepository: _noteRepository,
+    ),
+  );
 
   Future<void> _newShoppingList() async {
     final result = await showListFormDialog(context, title: 'لیست خرید جدید');
@@ -234,6 +246,22 @@ class DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: const Text('داشبورد'),
         actions: [
+          if (NotificationService.supportsReminderSound)
+            IconButton(
+              icon: const Icon(Icons.notifications_active_outlined),
+              tooltip: 'صدای یادآوری',
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const ReminderSoundScreen()),
+              ),
+            ),
+          IconButton(
+            key: const ValueKey('dashboard_other_apps_button'),
+            icon: const Icon(Icons.apps_rounded),
+            tooltip: 'سایر اپلیکیشن‌های کاربردی',
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const OtherAppsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.help_outline),
             tooltip: 'پشتیبانی',
@@ -274,7 +302,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                     reminderCount: _todayReminderCount,
                     overdueCount: _overdueBillCount,
                     shoppingCount: _remainingShoppingCount,
-                    onReminderTap: () => widget.onNavigateToTab(1),
+                    onReminderTap: _openReminders,
                     onBillsTap: () => widget.onNavigateToTab(2),
                     onShoppingTap: () => widget.onNavigateToTab(3),
                   ),
@@ -290,7 +318,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                         icon: Icons.alarm_add_outlined,
                         label: 'یادآور',
                         onTap: () => _push(
-                          const NoteEditScreen(startWithReminder: true),
+                          ReminderEditScreen(repository: _reminderRepository),
                         ),
                       ),
                       _QuickAction(
@@ -335,7 +363,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'یادآورهای امروز و فردا',
-                    onViewAll: () => widget.onNavigateToTab(1),
+                    onViewAll: _openReminders,
                   ),
                   const SizedBox(height: 8),
                   if (_reminders.isEmpty)
@@ -366,12 +394,15 @@ class DashboardScreenState extends State<DashboardScreen> {
                             '${TimeOfDay.fromDateTime(entry.occurrence).format(context)}'
                             '${entry.isToday && isFuture ? ' • ${relativeFutureLabel(entry.occurrence)}' : ''}',
                           ),
-                          trailing: note == null
-                              ? null
-                              : const Icon(Icons.chevron_left),
-                          onTap: note == null
-                              ? null
-                              : () => _push(NoteEditScreen(note: note)),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () => _push(
+                            note == null
+                                ? ReminderEditScreen(
+                                    repository: _reminderRepository,
+                                    reminder: entry.reminder,
+                                  )
+                                : NoteEditScreen(note: note),
+                          ),
                         );
                       }).toList(),
                     ),

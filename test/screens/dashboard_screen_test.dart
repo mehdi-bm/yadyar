@@ -8,11 +8,15 @@ import 'package:yadyar_app/models/reminder.dart';
 import 'package:yadyar_app/models/shopping_item.dart';
 import 'package:yadyar_app/models/shopping_list.dart';
 import 'package:yadyar_app/models/subscription.dart';
+import 'package:yadyar_app/providers/notes_provider.dart';
 import 'package:yadyar_app/repositories/note_repository.dart';
 import 'package:yadyar_app/repositories/reminder_repository.dart';
 import 'package:yadyar_app/repositories/shopping_list_repository.dart';
 import 'package:yadyar_app/repositories/subscription_repository.dart';
 import 'package:yadyar_app/screens/dashboard_screen.dart';
+import 'package:yadyar_app/screens/notes/note_edit_screen.dart';
+import 'package:yadyar_app/screens/reminders/reminder_edit_screen.dart';
+import 'package:yadyar_app/screens/reminders/reminders_screen.dart';
 import 'package:yadyar_app/screens/support/support_screen.dart';
 import 'package:yadyar_app/theme/app_theme.dart';
 
@@ -29,6 +33,73 @@ void main() {
 
   tearDown(() async {
     await databaseHelper.close();
+  });
+
+  testWidgets('dashboard shortcuts open distinct note and reminder editors', (
+    tester,
+  ) async {
+    final notes = NoteRepository(databaseHelper: databaseHelper);
+    final reminders = ReminderRepository(databaseHelper: databaseHelper);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => ThemeController()),
+          ChangeNotifierProvider(
+            create: (_) => NotesProvider(
+              noteRepository: notes,
+              reminderRepository: reminders,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: DashboardScreen(
+            onNavigateToTab: (_) {},
+            noteRepository: notes,
+            reminderRepository: reminders,
+            subscriptionRepository: SubscriptionRepository(
+              databaseHelper: databaseHelper,
+            ),
+            shoppingRepository: ShoppingListRepository(
+              databaseHelper: databaseHelper,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('یادداشت'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEditScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('یادآور'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReminderEditScreen), findsOneWidget);
+    expect(find.byType(NoteEditScreen), findsNothing);
+    const title = 'تماس فردا';
+    await tester.enterText(find.byType(TextFormField), title);
+    await tester.tap(find.text('روزانه'));
+    await tester.tap(find.text('ذخیره یادآور'));
+    await tester.pumpAndSettle();
+
+    final reminder = (await reminders.getAll()).single;
+    expect(reminder.title, title);
+    expect(reminder.noteId, isNull);
+    expect(reminder.repeatType, ReminderRepeatType.daily);
+    expect(await notes.getAll(), isEmpty);
+
+    final viewAll = find.text('مشاهده همه').first;
+    await tester.ensureVisible(viewAll);
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+    expect(find.byType(RemindersScreen), findsOneWidget);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    expect(find.text('ویرایش یادآور'), findsOneWidget);
   });
 
   testWidgets(

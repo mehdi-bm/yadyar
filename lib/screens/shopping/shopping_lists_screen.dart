@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../constants/app_constants.dart';
 import '../../models/shopping_list.dart';
 import '../../providers/shopping_provider.dart';
 import '../../theme/app_theme.dart';
@@ -62,7 +61,7 @@ class _ShoppingListsScreenState extends State<ShoppingListsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        title: const Text('لیست خرید'),
         actions: [
           IconButton(
             icon: const Icon(Icons.category_outlined),
