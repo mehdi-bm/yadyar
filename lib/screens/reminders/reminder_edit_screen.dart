@@ -28,6 +28,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
   late ReminderRepeatType _repeatType =
       widget.reminder?.repeatType ?? ReminderRepeatType.none;
   late Reminder? _savedReminder = widget.reminder;
+  late String? _soundKey = widget.reminder?.soundKey;
   bool _isBusy = false;
 
   @override
@@ -49,6 +50,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
       title: _title.text.trim(),
       dateTime: _dateTime,
       repeatType: _repeatType,
+      soundKey: _soundKey,
       isActive: _savedReminder?.isActive ?? true,
     );
     if (reminder.nextOccurrence() == null) {
@@ -152,6 +154,8 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                 enabled: true,
                 dateTime: _dateTime,
                 repeatType: _repeatType,
+                soundKey: _soundKey,
+                onSoundChanged: (value) => setState(() => _soundKey = value),
                 onDateTimeChanged: (date) => setState(() => _dateTime = date),
                 onRepeatTypeChanged: (type) =>
                     setState(() => _repeatType = type),

@@ -5,6 +5,7 @@ import '../../models/todo_task.dart';
 import '../../repositories/todo_repository.dart';
 import '../../utils/date_formatter.dart';
 import '../../widgets/confirm_dialog.dart';
+import 'todo_priority_style.dart';
 
 class TodoEditScreen extends StatefulWidget {
   const TodoEditScreen({super.key, required this.repository, this.task});
@@ -143,6 +144,14 @@ class _TodoEditScreenState extends State<TodoEditScreen> {
                   for (final priority in TodoPriority.values)
                     ChoiceChip(
                       label: Text(priority.label),
+                      labelStyle: TextStyle(
+                        color: todoPriorityColor(context, priority),
+                      ),
+                      selectedColor: todoPriorityColor(
+                        context,
+                        priority,
+                      ).withValues(alpha: 0.16),
+                      checkmarkColor: todoPriorityColor(context, priority),
                       selected: _priority == priority,
                       onSelected: _isBusy
                           ? null

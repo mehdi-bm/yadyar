@@ -33,6 +33,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   bool _reminderEnabled = false;
   DateTime _reminderDateTime = DateTime.now().add(const Duration(hours: 1));
   ReminderRepeatType _repeatType = ReminderRepeatType.none;
+  String? _soundKey;
 
   bool get _isEditing => widget.note != null;
 
@@ -56,6 +57,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
           _reminderEnabled = true;
           _reminderDateTime = reminder.dateTime;
           _repeatType = reminder.repeatType;
+          _soundKey = reminder.soundKey;
         });
       });
     }
@@ -79,6 +81,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
             title: title,
             dateTime: _reminderDateTime,
             repeatType: _repeatType,
+            soundKey: _soundKey,
           )
         : null;
 
@@ -303,6 +306,8 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
               enabled: _reminderEnabled,
               dateTime: _reminderDateTime,
               repeatType: _repeatType,
+              soundKey: _soundKey,
+              onSoundChanged: (value) => setState(() => _soundKey = value),
               onEnabledChanged: (value) =>
                   setState(() => _reminderEnabled = value),
               onDateTimeChanged: (value) =>

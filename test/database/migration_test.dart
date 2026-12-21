@@ -7,36 +7,59 @@ import 'package:yadyar_app/database/database_helper.dart';
 import 'package:yadyar_app/models/subscription_payment.dart';
 import 'package:yadyar_app/repositories/subscription_repository.dart';
 
+Future<void> _createLegacyReminders(Database db) => db.execute('''
+  CREATE TABLE reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    noteId INTEGER,
+    title TEXT NOT NULL,
+    dateTime TEXT NOT NULL,
+    repeatType TEXT NOT NULL,
+    isActive INTEGER NOT NULL DEFAULT 1
+  )
+''');
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });
 
-  test('upgrading v6 adds tasks and preserves existing notes', () async {
-    final dir = await Directory.systemTemp.createTemp('yadyar_tasks_upgrade');
-    addTearDown(() => dir.delete(recursive: true));
-    final path = p.join(dir.path, 'test.db');
-    final legacy = await databaseFactory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 6,
-        onCreate: (db, _) async {
-          await db.execute(
-            'CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
-          );
-          await db.insert('notes', {'id': 42, 'title': 'یادداشت قبلی'});
-        },
-      ),
-    );
-    await legacy.close();
+  test(
+    'upgrading v6 adds tasks and reminder sounds without changing existing records',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('yadyar_tasks_upgrade');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = p.join(dir.path, 'test.db');
+      final legacy = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 6,
+          onCreate: (db, _) async {
+            await _createLegacyReminders(db);
+            await db.insert('reminders', {
+              'title': 'یادآور قبلی',
+              'dateTime': '2026-12-24T10:00:00.000',
+              'repeatType': 'none',
+            });
+            await db.execute(
+              'CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
+            );
+            await db.insert('notes', {'id': 42, 'title': 'یادداشت قبلی'});
+          },
+        ),
+      );
+      await legacy.close();
 
-    final helper = DatabaseHelper(path: path);
-    addTearDown(helper.close);
-    final database = await helper.database;
-    expect(await database.query('todo_tasks'), isEmpty);
-    expect((await database.query('notes')).single['title'], 'یادداشت قبلی');
-  });
+      final helper = DatabaseHelper(path: path);
+      addTearDown(helper.close);
+      final database = await helper.database;
+      expect(await database.query('todo_tasks'), isEmpty);
+      final reminder = (await database.query('reminders')).single;
+      expect(reminder['title'], 'یادآور قبلی');
+      expect(reminder['soundKey'], isNull);
+      expect((await database.query('notes')).single['title'], 'یادداشت قبلی');
+    },
+  );
 
   test(
     'upgrading an existing v1 database adds subscription_payments without data loss',
@@ -54,6 +77,7 @@ void main() {
         options: OpenDatabaseOptions(
           version: 1,
           onCreate: (db, version) async {
+            await _createLegacyReminders(db);
             await db.execute('''
             CREATE TABLE subscriptions (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -124,6 +148,7 @@ void main() {
         options: OpenDatabaseOptions(
           version: 2,
           onCreate: (db, version) async {
+            await _createLegacyReminders(db);
             await db.execute('''
             CREATE TABLE subscriptions (
               id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -16,6 +16,7 @@ class Reminder {
     required this.dateTime,
     this.repeatType = ReminderRepeatType.none,
     this.isActive = true,
+    this.soundKey,
   });
 
   final int? id;
@@ -26,6 +27,9 @@ class Reminder {
   final DateTime dateTime;
   final ReminderRepeatType repeatType;
   final bool isActive;
+
+  /// Null inherits the app’s default reminder sound.
+  final String? soundKey;
 
   /// زمان رخداد بعدی از [now] به بعد (برای یادآور تکرارشونده، [dateTime] فقط
   /// اولین رخداد است). برای یادآور بدون تکرارِ گذشته، null. قواعد با
@@ -90,6 +94,7 @@ class Reminder {
       dateTime: dateTime ?? this.dateTime,
       repeatType: repeatType ?? this.repeatType,
       isActive: isActive ?? this.isActive,
+      soundKey: soundKey,
     );
   }
 
@@ -101,6 +106,7 @@ class Reminder {
       'dateTime': dateTime.toIso8601String(),
       'repeatType': repeatType.name,
       'isActive': isActive ? 1 : 0,
+      'soundKey': soundKey,
     };
   }
 
@@ -112,6 +118,7 @@ class Reminder {
       dateTime: DateTime.parse(map['dateTime'] as String),
       repeatType: ReminderRepeatType.fromName(map['repeatType'] as String),
       isActive: (map['isActive'] as int) == 1,
+      soundKey: map['soundKey'] as String?,
     );
   }
 }

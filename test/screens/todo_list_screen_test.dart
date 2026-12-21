@@ -36,11 +36,26 @@ void main() {
       find.widgetWithText(TextFormField, 'توضیحات (اختیاری)'),
       'پیگیری سفارش ۱۲',
     );
+    final colors = AppTheme.light.extension<AppStatusColors>()!;
+    for (final (label, color) in [
+      ('زیاد', colors.error),
+      ('معمولی', colors.warning),
+      ('کم', colors.success),
+    ]) {
+      final chip = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, label),
+      );
+      expect(chip.labelStyle?.color, color);
+    }
     await tester.tap(find.text('زیاد'));
     await tester.tap(find.text('ذخیره کار'));
     await tester.pumpAndSettle();
     expect((await repository.getAll()).single.priority, TodoPriority.high);
     expect(find.text('تماس کاری'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('اولویت زیاد')).style?.color,
+      colors.error,
+    );
 
     await tester.enterText(find.byType(TextField), 'سفارش 12');
     await tester.pumpAndSettle();

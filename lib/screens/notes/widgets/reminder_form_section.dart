@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:persian_datetime_picker/persian_datetime_picker.dart';
 
 import '../../../models/reminder.dart';
+import '../../../services/notification_service.dart';
 import '../../../utils/date_formatter.dart';
+import '../../settings/reminder_sound_screen.dart';
 
 const Map<ReminderRepeatType, String> reminderRepeatTypeLabels = {
   ReminderRepeatType.none: 'بدون تکرار',
@@ -18,6 +20,8 @@ class ReminderFormSection extends StatelessWidget {
     required this.enabled,
     required this.dateTime,
     required this.repeatType,
+    required this.soundKey,
+    required this.onSoundChanged,
     this.onEnabledChanged,
     required this.onDateTimeChanged,
     required this.onRepeatTypeChanged,
@@ -26,6 +30,8 @@ class ReminderFormSection extends StatelessWidget {
   final bool enabled;
   final DateTime dateTime;
   final ReminderRepeatType repeatType;
+  final String? soundKey;
+  final ValueChanged<String?> onSoundChanged;
   final ValueChanged<bool>? onEnabledChanged;
   final ValueChanged<DateTime> onDateTimeChanged;
   final ValueChanged<ReminderRepeatType> onRepeatTypeChanged;
@@ -56,6 +62,18 @@ class ReminderFormSection extends StatelessWidget {
     onDateTimeChanged(
       DateTime(date.year, date.month, date.day, time.hour, time.minute),
     );
+  }
+
+  Future<void> _pickSound(BuildContext context) async {
+    final selected = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ReminderSoundScreen.forReminder(initialSoundKey: soundKey),
+      ),
+    );
+    if (context.mounted && selected != null) {
+      onSoundChanged(selected.isEmpty ? null : selected);
+    }
   }
 
   @override
@@ -99,6 +117,17 @@ class ReminderFormSection extends StatelessWidget {
                 }).toList(),
               ),
               const SizedBox(height: 8),
+              if (NotificationService.supportsReminderSound)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.volume_up_outlined),
+                  title: const Text('صدای یادآور'),
+                  subtitle: Text(
+                    ReminderSound.fromKey(soundKey)?.label ?? 'پیش‌فرض برنامه',
+                  ),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => _pickSound(context),
+                ),
             ],
           ],
         ),

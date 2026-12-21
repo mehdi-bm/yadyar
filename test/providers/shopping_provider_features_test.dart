@@ -30,6 +30,16 @@ void main() {
             version: 3,
             onCreate: (db, version) async {
               await db.execute('''
+                CREATE TABLE reminders (
+                  id INTEGER PRIMARY KEY AUTOINCREMENT,
+                  noteId INTEGER,
+                  title TEXT NOT NULL,
+                  dateTime TEXT NOT NULL,
+                  repeatType TEXT NOT NULL,
+                  isActive INTEGER NOT NULL DEFAULT 1
+                )
+              ''');
+              await db.execute('''
                 CREATE TABLE shopping_lists (
                   id INTEGER PRIMARY KEY AUTOINCREMENT,
                   name TEXT NOT NULL,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/backup_provider.dart';
+import '../backup/backup_screen.dart';
 import '../other_apps/other_apps_screen.dart';
 import 'advertising_request_screen.dart';
 import 'error_report_screen.dart';
 
-/// نقطه ورود مشترک برای «ارسال گزارش خطا» و «درخواست تبلیغ».
 class SupportScreen extends StatelessWidget {
   const SupportScreen({super.key});
 
@@ -16,6 +18,24 @@ class SupportScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.backup_outlined),
+                title: const Text('پشتیبان‌گیری و بازیابی'),
+                subtitle: const Text(
+                  'تهیه یا بازیابی نسخه پشتیبان از داده‌های یادیار',
+                ),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ChangeNotifierProvider(
+                      create: (_) => BackupProvider(),
+                      child: const BackupScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Card(
               child: ListTile(
                 key: const ValueKey('support_error_report_entry'),

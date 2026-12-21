@@ -77,10 +77,7 @@ void main() {
       await tester.pumpAndSettle();
 
       const captions = [
-        (Icons.notifications_active_outlined, 'صدا'),
-        (Icons.apps_rounded, 'برنامه‌ها'),
         (Icons.help_outline, 'پشتیبانی'),
-        (Icons.backup_outlined, 'پشتیبان'),
         (Icons.brightness_auto_outlined, 'تم'),
       ];
       final appBar = find.byType(AppBar);
@@ -150,6 +147,31 @@ void main() {
     await tester.tap(find.text('یادداشت'));
     await tester.pumpAndSettle();
     expect(find.byType(NoteEditScreen), findsOneWidget);
+    expect(find.text('صدای یادآور'), findsNothing);
+    final enableReminder = find.text('افزودن یادآور');
+    await tester.scrollUntilVisible(
+      enableReminder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(enableReminder);
+    await tester.pumpAndSettle();
+    final noteSound = find.text('صدای یادآور');
+    await tester.scrollUntilVisible(
+      noteSound,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(noteSound);
+    await tester.pumpAndSettle();
+    await tester.tap(noteSound);
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(RadioListTile<String>, 'پیش‌فرض برنامه'),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -160,13 +182,32 @@ void main() {
     const title = 'تماس فردا';
     await tester.enterText(find.byType(TextFormField), title);
     await tester.tap(find.text('روزانه'));
-    await tester.tap(find.text('ذخیره یادآور'));
+    await tester.ensureVisible(find.text('صدای یادآور'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('صدای یادآور'));
+    await tester.pumpAndSettle();
+    final melody = find.text('آهنگ کوتاه');
+    await tester.ensureVisible(melody);
+    await tester.pumpAndSettle();
+    await tester.tap(melody);
+    final confirmSound = find.text('انتخاب صدا');
+    await tester.scrollUntilVisible(confirmSound, 160);
+    await tester.ensureVisible(confirmSound);
+    await tester.pumpAndSettle();
+    await tester.tap(confirmSound);
+    await tester.pumpAndSettle();
+    expect(find.text('آهنگ کوتاه'), findsOneWidget);
+    final save = find.text('ذخیره یادآور');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
 
     final reminder = (await reminders.getAll()).single;
     expect(reminder.title, title);
     expect(reminder.noteId, isNull);
     expect(reminder.repeatType, ReminderRepeatType.daily);
+    expect(reminder.soundKey, 'melody');
     expect(await notes.getAll(), isEmpty);
 
     final viewAll = find.text('مشاهده همه').first;
@@ -177,7 +218,8 @@ void main() {
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
     expect(find.text('ویرایش یادآور'), findsOneWidget);
-  });
+    expect(find.text('آهنگ کوتاه'), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets(
     'dashboard reflects real reminders, overdue bills and shopping lists',
@@ -298,12 +340,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('پشتیبان'), findsNothing);
+    expect(find.text('برنامه‌ها'), findsNothing);
+    expect(find.text('صدا'), findsNothing);
     await tester.tap(find.widgetWithIcon(IconButton, Icons.help_outline));
     await tester.pumpAndSettle();
 
     expect(find.byType(SupportScreen), findsOneWidget);
     expect(find.text('ارسال گزارش خطا'), findsWidgets);
     expect(find.text('درخواست تبلیغ'), findsWidgets);
+    expect(find.text('پشتیبان‌گیری و بازیابی'), findsOneWidget);
+    expect(find.text('سایر اپلیکیشن‌های کاربردی'), findsOneWidget);
   });
 
   testWidgets('shows quick actions, the finance card and pinned notes', (

@@ -41,6 +41,13 @@ void main() {
           repeatType: ReminderRepeatType.daily,
         ),
       );
+      final customReminderId = await ReminderRepository().insert(
+        Reminder(
+          title: 'یادآور با صدای اختصاصی',
+          dateTime: date,
+          soundKey: ReminderSound.melody.name,
+        ),
+      );
       final billId = await SubscriptionRepository().insert(
         Subscription(
           title: 'قبض',
@@ -67,6 +74,7 @@ void main() {
           case 'pendingNotificationRequests':
             return [
               {'id': reminderId, 'payload': 'reminder:$reminderId'},
+              {'id': customReminderId, 'payload': 'reminder:$customReminderId'},
               {'id': billNotificationId, 'payload': 'subscription:$billId'},
               {'id': 42, 'payload': 'other:42'},
             ];
@@ -96,6 +104,7 @@ void main() {
       await notifications.initialize();
       expect(scheduled.map((call) => call['id']), [
         reminderId,
+        customReminderId,
         billNotificationId,
       ]);
       expect(scheduled.first['matchDateTimeComponents'], 0);
@@ -104,6 +113,7 @@ void main() {
           call['platformSpecifics'] as Map<Object?, Object?>;
       expect(scheduled.map((call) => androidDetails(call)['sound']), [
         'reminder_chime',
+        'reminder_melody',
         'reminder_chime',
       ]);
       final originalDates = scheduled
@@ -116,17 +126,22 @@ void main() {
         notifications.setReminderSound(ReminderSound.pulse),
         throwsA(isA<PlatformException>()),
       );
-      expect(scheduled.map((call) => call['id']), [reminderId]);
+      expect(scheduled.map((call) => call['id']), [
+        reminderId,
+        customReminderId,
+      ]);
 
       scheduled.clear();
       await notifications.setReminderSound(ReminderSound.pulse);
       expect(scheduled.map((call) => call['id']), [
         reminderId,
+        customReminderId,
         billNotificationId,
       ]);
       expect(scheduled.map((call) => call['scheduledDateTime']), originalDates);
       expect(scheduled.map((call) => androidDetails(call)['sound']), [
         'reminder_pulse',
+        'reminder_melody',
         'reminder_pulse',
       ]);
       expect(cancellations, 0);

@@ -8,29 +8,24 @@ import '../models/note.dart';
 import '../models/reminder.dart';
 import '../models/shopping_list.dart';
 import '../models/subscription.dart';
-import '../providers/backup_provider.dart';
 import '../providers/shopping_provider.dart';
 import '../repositories/note_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../repositories/shopping_list_repository.dart';
 import '../repositories/subscription_repository.dart';
-import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/date_formatter.dart';
 import '../widgets/ads/ad_banner_widget.dart';
 import '../widgets/labeled_icon_button.dart';
-import 'backup/backup_screen.dart';
 import 'bills/subscription_edit_screen.dart';
 import 'bills/widgets/bill_status.dart';
 import 'bills/widgets/subscription_actions.dart';
 import 'bills/widgets/subscription_card.dart' show billCategoryIcon;
 import 'notes/note_edit_screen.dart';
 import 'notes/widgets/note_card.dart' show noteTintColor;
-import 'other_apps/other_apps_screen.dart';
 import 'reminders/reminder_edit_screen.dart';
 import 'reminders/reminders_screen.dart';
-import 'settings/reminder_sound_screen.dart';
 import 'shopping/shopping_list_detail_screen.dart';
 import 'shopping/widgets/shopping_list_actions.dart';
 import 'support/support_screen.dart';
@@ -243,24 +238,6 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   AppBar _buildAppBar(BuildContext context) {
     final actions = <Widget>[
-      if (NotificationService.supportsReminderSound)
-        LabeledIconButton(
-          icon: Icons.notifications_active_outlined,
-          label: 'صدا',
-          tooltip: 'صدای یادآوری',
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => const ReminderSoundScreen()),
-          ),
-        ),
-      LabeledIconButton(
-        key: const ValueKey('dashboard_other_apps_button'),
-        icon: Icons.apps_rounded,
-        label: 'برنامه‌ها',
-        tooltip: 'سایر اپلیکیشن‌های کاربردی',
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => const OtherAppsScreen()),
-        ),
-      ),
       LabeledIconButton(
         icon: Icons.help_outline,
         label: 'پشتیبانی',
@@ -268,19 +245,6 @@ class DashboardScreenState extends State<DashboardScreen> {
         onPressed: () => Navigator.of(
           context,
         ).push<void>(MaterialPageRoute(builder: (_) => const SupportScreen())),
-      ),
-      LabeledIconButton(
-        icon: Icons.backup_outlined,
-        label: 'پشتیبان',
-        tooltip: 'پشتیبان‌گیری و بازیابی',
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider(
-              create: (_) => BackupProvider(),
-              child: const BackupScreen(),
-            ),
-          ),
-        ),
       ),
       const ThemeModeButton(showLabel: true),
     ];

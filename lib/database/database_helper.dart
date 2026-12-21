@@ -13,7 +13,7 @@ class DatabaseHelper {
 
   static final DatabaseHelper instance = DatabaseHelper();
 
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
   static const String databaseName = 'yadyar.db';
 
   static const String tableNotes = 'notes';
@@ -76,6 +76,7 @@ class DatabaseHelper {
         dateTime TEXT NOT NULL,
         repeatType TEXT NOT NULL,
         isActive INTEGER NOT NULL DEFAULT 1,
+        soundKey TEXT,
         FOREIGN KEY (noteId) REFERENCES $tableNotes (id) ON DELETE SET NULL
       )
     ''');
@@ -295,6 +296,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 7) {
       await _createTodoTasksTable(db);
+    }
+    if (oldVersion < 8) {
+      await db.execute('ALTER TABLE $tableReminders ADD COLUMN soundKey TEXT');
     }
   }
 

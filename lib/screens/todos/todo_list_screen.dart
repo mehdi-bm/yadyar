@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../models/todo_task.dart';
 import '../../repositories/todo_repository.dart';
-import '../../theme/app_theme.dart';
 import '../../utils/currency_formatter.dart';
 import '../../utils/date_formatter.dart';
 import '../../utils/digit_converter.dart';
 import '../../widgets/empty_state.dart';
 import 'todo_edit_screen.dart';
+import 'todo_priority_style.dart';
 
 enum _TaskFilter {
   open('باز'),
@@ -332,12 +332,23 @@ class _TaskTile extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  Text(
-                    'اولویت ${task.priority.label}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: task.priority == TodoPriority.high
-                          ? context.statusColors.warning
-                          : scheme.onSurfaceVariant,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: todoPriorityColor(
+                        context,
+                        task.priority,
+                      ).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'اولویت ${task.priority.label}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: todoPriorityColor(context, task.priority),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                   if (due != null)

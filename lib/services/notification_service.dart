@@ -14,7 +14,13 @@ import '../repositories/subscription_repository.dart';
 enum ReminderSound {
   chime('زنگ واضح', 'yadyar_reminders_chime', 'reminder_chime'),
   pulse('هشدار سه‌ضرب', 'yadyar_reminders_pulse', 'reminder_pulse'),
+  bell('ناقوس', 'yadyar_reminders_bell', 'reminder_bell'),
+  melody('آهنگ کوتاه', 'yadyar_reminders_melody', 'reminder_melody'),
+  alert('هشدار سریع', 'yadyar_reminders_alert', 'reminder_alert'),
   system('صدای پیش‌فرض گوشی', 'yadyar_reminders');
+
+  static ReminderSound? fromKey(String? key) =>
+      values.where((sound) => sound.name == key).firstOrNull;
 
   const ReminderSound(this.label, this.channelId, [this._resource]);
 
@@ -85,10 +91,7 @@ class NotificationService {
     if (supportsReminderSound) {
       final preferences = await SharedPreferences.getInstance();
       final savedName = preferences.getString(_reminderSoundKey);
-      _reminderSound = ReminderSound.values.firstWhere(
-        (sound) => sound.name == savedName,
-        orElse: () => ReminderSound.chime,
-      );
+      _reminderSound = ReminderSound.fromKey(savedName) ?? ReminderSound.chime;
       try {
         await _applySoundToPendingNotifications(preferences);
       } on Object catch (error) {
@@ -226,7 +229,9 @@ class NotificationService {
       title: 'یادآور',
       body: reminder.title,
       scheduledDate: scheduledDate,
-      notificationDetails: _notificationDetails(_reminderSound),
+      notificationDetails: _notificationDetails(
+        ReminderSound.fromKey(reminder.soundKey) ?? _reminderSound,
+      ),
       androidScheduleMode: await _androidScheduleMode(),
       matchDateTimeComponents: matchComponents,
       payload: 'reminder:$id',
