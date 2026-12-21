@@ -13,6 +13,31 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
+  test('upgrading v6 adds tasks and preserves existing notes', () async {
+    final dir = await Directory.systemTemp.createTemp('yadyar_tasks_upgrade');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = p.join(dir.path, 'test.db');
+    final legacy = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 6,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
+          );
+          await db.insert('notes', {'id': 42, 'title': 'یادداشت قبلی'});
+        },
+      ),
+    );
+    await legacy.close();
+
+    final helper = DatabaseHelper(path: path);
+    addTearDown(helper.close);
+    final database = await helper.database;
+    expect(await database.query('todo_tasks'), isEmpty);
+    expect((await database.query('notes')).single['title'], 'یادداشت قبلی');
+  });
+
   test(
     'upgrading an existing v1 database adds subscription_payments without data loss',
     () async {

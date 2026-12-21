@@ -23,7 +23,7 @@ void main() {
     if (await file.exists()) await file.delete();
   });
 
-  testWidgets('Bottom navigation shows 4 tabs and switches between them', (
+  testWidgets('Bottom navigation includes the task list and switches tabs', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const YadyarApp());
@@ -34,6 +34,11 @@ void main() {
     expect(find.text('یادداشت'), findsOneWidget);
     expect(find.text('قبض‌ها'), findsOneWidget);
     expect(find.text('خرید'), findsOneWidget);
+    expect(find.text('کارها'), findsOneWidget);
+
+    await tester.tap(find.text('کارها'));
+    await tester.pump();
+    expect(find.byTooltip('کار جدید'), findsOneWidget);
 
     await tester.tap(find.text('خرید'));
     // فقط یک فریم پمپ می‌شود، نه pumpAndSettle: بارگذاری واقعی از دیتابیس

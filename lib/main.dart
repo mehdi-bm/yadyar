@@ -14,6 +14,7 @@ import 'screens/notes/notes_list_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/shopping/shopping_lists_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/todos/todo_list_screen.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 
@@ -136,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const NotesListScreen(),
       const BillsListScreen(),
       const ShoppingListsScreen(),
+      const TodoListScreen(),
     ];
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
@@ -182,6 +184,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icon(Icons.shopping_cart_outlined),
                 selectedIcon: Icon(Icons.shopping_cart),
                 label: 'خرید',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.checklist_outlined),
+                selectedIcon: Icon(Icons.checklist_rounded),
+                label: 'کارها',
               ),
             ],
           ),

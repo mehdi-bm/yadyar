@@ -35,6 +35,83 @@ void main() {
     await databaseHelper.close();
   });
 
+  testWidgets('dashboard captions sit below their icons at phone widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0)]) {
+      tester.view.physicalSize = Size(width, 720);
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => ThemeController(),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: child!,
+              ),
+            ),
+            home: DashboardScreen(
+              onNavigateToTab: (_) {},
+              noteRepository: NoteRepository(databaseHelper: databaseHelper),
+              reminderRepository: ReminderRepository(
+                databaseHelper: databaseHelper,
+              ),
+              subscriptionRepository: SubscriptionRepository(
+                databaseHelper: databaseHelper,
+              ),
+              shoppingRepository: ShoppingListRepository(
+                databaseHelper: databaseHelper,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const captions = [
+        (Icons.notifications_active_outlined, 'صدا'),
+        (Icons.apps_rounded, 'برنامه‌ها'),
+        (Icons.help_outline, 'پشتیبانی'),
+        (Icons.backup_outlined, 'پشتیبان'),
+        (Icons.brightness_auto_outlined, 'تم'),
+      ];
+      final appBar = find.byType(AppBar);
+      for (final (icon, label) in captions) {
+        final labelFinder = find.descendant(
+          of: appBar,
+          matching: find.text(label),
+        );
+        final button = find.descendant(
+          of: appBar,
+          matching: find.widgetWithIcon(IconButton, icon),
+        );
+        expect(labelFinder, findsOneWidget);
+        expect(button.hitTestable(), findsOneWidget);
+        final iconFinder = find.descendant(
+          of: button,
+          matching: find.byIcon(icon),
+        );
+        expect(
+          tester.getTopLeft(labelFinder).dy,
+          greaterThan(tester.getBottomLeft(iconFinder).dy),
+        );
+        expect(
+          tester.getCenter(labelFinder).dx,
+          closeTo(tester.getCenter(iconFinder).dx, 1),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
   testWidgets('dashboard shortcuts open distinct note and reminder editors', (
     tester,
   ) async {
@@ -252,7 +329,7 @@ void main() {
       Subscription(
         title: 'اینترنت',
         amount: 250000,
-        dueDate: now.add(const Duration(days: 2)),
+        dueDate: now,
         category: 'اینترنت',
       ),
     );

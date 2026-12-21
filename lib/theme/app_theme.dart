@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/labeled_icon_button.dart';
+
 @immutable
 class AppStatusColors extends ThemeExtension<AppStatusColors> {
   const AppStatusColors({
@@ -254,7 +256,9 @@ class ThemeController extends ChangeNotifier {
 }
 
 class ThemeModeButton extends StatelessWidget {
-  const ThemeModeButton({super.key});
+  const ThemeModeButton({super.key, this.showLabel = false});
+
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -264,9 +268,18 @@ class ThemeModeButton extends StatelessWidget {
       ThemeMode.light => (Icons.light_mode_outlined, 'تم روشن'),
       ThemeMode.dark => (Icons.dark_mode_outlined, 'تم تیره'),
     };
+    final tooltip = '$label؛ تغییر تم';
+    if (showLabel) {
+      return LabeledIconButton(
+        icon: icon,
+        label: 'تم',
+        tooltip: tooltip,
+        onPressed: controller.cycleThemeMode,
+      );
+    }
     return IconButton(
       icon: Icon(icon),
-      tooltip: '$label؛ تغییر تم',
+      tooltip: tooltip,
       onPressed: controller.cycleThemeMode,
     );
   }

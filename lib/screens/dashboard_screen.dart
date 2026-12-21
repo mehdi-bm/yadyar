@@ -19,6 +19,7 @@ import '../theme/app_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/date_formatter.dart';
 import '../widgets/ads/ad_banner_widget.dart';
+import '../widgets/labeled_icon_button.dart';
 import 'backup/backup_screen.dart';
 import 'bills/subscription_edit_screen.dart';
 import 'bills/widgets/bill_status.dart';
@@ -240,50 +241,83 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  AppBar _buildAppBar(BuildContext context) {
+    final actions = <Widget>[
+      if (NotificationService.supportsReminderSound)
+        LabeledIconButton(
+          icon: Icons.notifications_active_outlined,
+          label: 'صدا',
+          tooltip: 'صدای یادآوری',
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const ReminderSoundScreen()),
+          ),
+        ),
+      LabeledIconButton(
+        key: const ValueKey('dashboard_other_apps_button'),
+        icon: Icons.apps_rounded,
+        label: 'برنامه‌ها',
+        tooltip: 'سایر اپلیکیشن‌های کاربردی',
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => const OtherAppsScreen()),
+        ),
+      ),
+      LabeledIconButton(
+        icon: Icons.help_outline,
+        label: 'پشتیبانی',
+        tooltip: 'پشتیبانی',
+        onPressed: () => Navigator.of(
+          context,
+        ).push<void>(MaterialPageRoute(builder: (_) => const SupportScreen())),
+      ),
+      LabeledIconButton(
+        icon: Icons.backup_outlined,
+        label: 'پشتیبان',
+        tooltip: 'پشتیبان‌گیری و بازیابی',
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider(
+              create: (_) => BackupProvider(),
+              child: const BackupScreen(),
+            ),
+          ),
+        ),
+      ),
+      const ThemeModeButton(showLabel: true),
+    ];
+    final scaledLabelSize = MediaQuery.textScalerOf(
+      context,
+    ).scale(LabeledIconButton.labelFontSize);
+    final actionsBelowTitle =
+        MediaQuery.sizeOf(context).width < 340 || scaledLabelSize > 13;
+    final actionRowHeight = 32 + scaledLabelSize * 2.4;
+    return AppBar(
+      title: const FittedBox(fit: BoxFit.scaleDown, child: Text('داشبورد')),
+      titleSpacing: 8,
+      toolbarHeight: actionsBelowTitle ? kToolbarHeight : 64,
+      actions: actionsBelowTitle
+          ? null
+          : [for (final action in actions) SizedBox(width: 52, child: action)],
+      bottom: actionsBelowTitle
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(actionRowHeight),
+              child: SizedBox(
+                height: actionRowHeight,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final action in actions) Flexible(child: action),
+                  ],
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('داشبورد'),
-        actions: [
-          if (NotificationService.supportsReminderSound)
-            IconButton(
-              icon: const Icon(Icons.notifications_active_outlined),
-              tooltip: 'صدای یادآوری',
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const ReminderSoundScreen()),
-              ),
-            ),
-          IconButton(
-            key: const ValueKey('dashboard_other_apps_button'),
-            icon: const Icon(Icons.apps_rounded),
-            tooltip: 'سایر اپلیکیشن‌های کاربردی',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const OtherAppsScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: 'پشتیبانی',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const SupportScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.backup_outlined),
-            tooltip: 'پشتیبان‌گیری و بازیابی',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => ChangeNotifierProvider(
-                  create: (_) => BackupProvider(),
-                  child: const BackupScreen(),
-                ),
-              ),
-            ),
-          ),
-          const ThemeModeButton(),
-        ],
-      ),
+      appBar: _buildAppBar(context),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: _isLoading
